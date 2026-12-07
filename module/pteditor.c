@@ -312,6 +312,8 @@ static int resolve_vm(size_t addr, vm_t* entry, int lock) {
   /* Map PTE (page table entry) */
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 5, 0)
   entry->pte = pte_offset_map(entry->pmd, addr);
+  /* Pairs with pte_offset_map(), NOP on x86_64 and ARM64 */
+  pte_unmap(entry->pte);
 #else
   entry->pte = pte_offset_kernel(entry->pmd, addr);
 #endif
@@ -320,9 +322,6 @@ static int resolve_vm(size_t addr, vm_t* entry, int lock) {
     goto error_out;
   }
   entry->valid |= PTEDIT_VALID_MASK_PTE;
-
-  /* Unmap PTE, fine on x86 and ARM64 -> unmap is NOP */
-  pte_unmap(entry->pte);
 
   /* Unlock mm */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0)
